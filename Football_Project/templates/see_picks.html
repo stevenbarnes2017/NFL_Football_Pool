@@ -54,6 +54,7 @@
                             {% endif %}
                         </h3>
 
+                        <div style="overflow-x: auto;">
                         <table class="min-w-full table-auto">
                             <thead class="table-header">
                                 <tr>
@@ -64,11 +65,16 @@
                                     <th class="table-cell">Your Pick</th>
                                     <th class="table-cell">Confidence</th>
                                     <th class="table-cell">Game Time</th>
+                                    <th class="table-cell">Result</th>
+                                    <th class="table-cell">Points Earned</th>
                                 </tr>
                             </thead>
 
                             <tbody>
                                 {% for pick in picks %}
+                                    {% set status = (pick.game.status or '') | trim | upper %}
+                                    {% set is_final = status in ['STATUS_FINAL', 'FINAL', 'COMPLETED', 'COMPLETE', 'STATUS_GAME_OVER'] %}
+                                    {% set has_result = is_final and pick.points_earned is not none and (pick.is_overridden or (pick.team_picked and pick.confidence is not none and pick.confidence > 0 and pick.game.home_team_score is not none and pick.game.away_team_score is not none)) %}
                                     <tr class="table-row">
                                         <td class="table-cell font-semibold text-gray-800">
                                             {{ pick.game.home_team }}
@@ -97,10 +103,31 @@
                                         <td class="table-cell text-right">
                                             {{ pick.game.commence_time_mt | fmt_mt }}
                                         </td>
+                                        <td class="table-cell text-center">
+                                            {% if has_result %}
+                                                {% if pick.points_earned > 0 %}
+                                                    <strong style="color: #166534;">Win</strong>
+                                                {% else %}
+                                                    <strong style="color: #991b1b;">Loss</strong>
+                                                {% endif %}
+                                            {% elif not pick.team_picked %}
+                                                No pick
+                                            {% elif is_final %}
+                                                Awaiting grading
+                                            {% elif status in ['LIVE', 'IN_PROGRESS', 'STATUS_IN_PROGRESS', 'STATUS_HALFTIME'] %}
+                                                In Progress
+                                            {% else %}
+                                                Pending
+                                            {% endif %}
+                                        </td>
+                                        <td class="table-cell text-center">
+                                            {{ pick.points_earned if has_result else '-' }}
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
+                        </div>
 
                     </div>
 
@@ -187,3 +214,4 @@
 </div>
 
 {% endblock %}
+
