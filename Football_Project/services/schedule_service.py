@@ -123,13 +123,8 @@ def fetch_games(
             kickoff_iso = event.get("date") or comp.get("date")
             kickoff_mt = _espn_iso_to_mt(kickoff_iso)
 
-            # Safety check so ESPN stale data does not poison the DB.
-            if kickoff_mt.year != season_year:
-                print(
-                    f"[SCHEDULE] Skipping stale event {event_id}: "
-                    f"{away_team} @ {home_team} kickoff={kickoff_mt}"
-                )
-                continue
+            # The season-scoped ESPN endpoint supplies NFL season membership.
+            # January/February kickoffs still belong to the requested season.
 
             games.append(
                 {
