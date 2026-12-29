@@ -551,27 +551,26 @@ from .services.season import get_current_season_context
 def highest_available_confidence(user_id: int, week: int, group_id: int) -> int | None:
     """Return the highest confidence number not yet used by this user in this week (group-scoped)."""
     season_year, season_type = get_current_season_context()
-    total_games = Game.query.filter_by(week=week, season_year=season_year, season_type=season_type).count()
-    # how many games this week = how many confidence points exist
-    total_games = Game.query.filter_by(week=week).count()
-
-    all_confidences = set(range(1, total_games + 1))
+    season_games = Game.query.filter_by(
+        week=week, season_year=season_year, season_type=season_type
+    )
+    total_games = season_games.count()
+    game_ids = [g.id for g in season_games.all()]
 
     used = {
         p.confidence
         for p in Pick.query
-        .filter_by(user_id=user_id, week=week, group_id=group_id)
-        .filter(Pick.confidence.isnot(None))
+        .filter_by(user_id=user_id, group_id=group_id)
+        .filter(Pick.game_id.in_(game_ids), Pick.confidence.isnot(None))
         .all()
     }
 
-    available = sorted(list(all_confidences - used), reverse=True)
-
-    return available[0] if available else None
+    available = set(range(1, total_games + 1)) - used
+    return max(available) if available else None
 
 
 def lock_picks_for_commenced_games(user_id, group_id):
-    from datetime import datetime, timezone
+    from datetime import datetime, timezone42
     import pytz
     from .models import Settings
     from .extensions import db
